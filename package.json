@@ -1,0 +1,24 @@
+{
+  "name": "wenrou-bianjie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《温柔的边界》：看懂 AI 陪伴，回到真人身边",
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:server": "node --watch server/index.js",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "node --test server/app.test.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "express": "^4.21.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^5.4.11"
+  }
+}
