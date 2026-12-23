@@ -31,11 +31,13 @@ export function FeedbackBox({ page }) {
   return (
     <div aria-label="页面反馈">
       {status === 'done' ? (
-        <p className="muted" style={{ margin: 0 }}>谢谢你的反馈，已匿名记录。如需要人聊聊，请拨打全国统一心理援助热线 <strong className="accent">12356</strong>。</p>
+        <p className="muted" style={{ margin: 0 }}>
+          谢谢你的反馈，已匿名记录。如需要人聊聊，请拨打全国统一心理援助热线 <strong className="accent">12356</strong>。
+        </p>
       ) : (
         <form onSubmit={submit}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
-            <span style={{ fontWeight: 600, color: 'var(--primary)' }}>这个工具站对你有帮助吗？</span>
+            <span style={{ fontWeight: 600, color: 'var(--ink)' }}>这个工具站对你有帮助吗？</span>
             <button
               type="button"
               className={`seg-btn ${choice === true ? 'is-on' : ''}`}
@@ -52,9 +54,10 @@ export function FeedbackBox({ page }) {
             </button>
           </div>
           {choice !== null && (
-            <div>
+            <div style={{ marginTop: 12 }}>
               <textarea
-                className="feedback-textarea"
+                className="ed-textarea"
+                style={{ maxWidth: 560, minHeight: 72 }}
                 maxLength={200}
                 placeholder="可选：留下改进建议（200 字以内）。这里不是求助渠道，如需紧急支持请拨打 12356。"
                 value={note}
