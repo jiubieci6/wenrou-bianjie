@@ -1,36 +1,33 @@
-import { useRef } from 'react';
-import { CountUp, useParallax, useSpotlight } from '../components/Motion.jsx';
+import { CountUp } from '../components/Motion.jsx';
+import { CinemaStage } from '../components/CinemaStage.jsx';
 
-export function HeroChapter({ onJump }) {
-  const heroRef = useRef(null);
-  const bgRef = useRef(null);
-  useParallax(bgRef, 0.16);
-  useSpotlight(heroRef);
-
+export function HeroChapter({ onJump, videosPaused }) {
   return (
-    <section id="home" className="film-hero" ref={heroRef}>
-      <img
-        ref={bgRef}
-        className="film-hero-bg"
-        src="/images/hero-night.jpg"
-        alt="暗室中双手轻触亮起微光的手机屏幕"
-      />
-      <div className="film-hero-scrim" aria-hidden="true" />
-      <div className="film-hero-inner">
-        <p className="hero-eyebrow">01 / 序幕 · 浙江工商大学《温柔的陷阱》调研成果转化站</p>
+    <CinemaStage
+      id="home"
+      videoSrc="/videos/scene_01_night_screen.mp4"
+      posterSrc="/videos/scene_01_night_screen_poster.jpg"
+      className="cinema-stage--hero"
+      scrimClass="cinema-scrim--hero"
+      videosPaused={videosPaused}
+      spotlight
+      ariaLabel="序幕"
+    >
+      <div className="container">
+        <p className="reel-tag">01 / 序幕 · 浙江工商大学《温柔的陷阱》调研成果转化站</p>
         <h1 className="hero-title">
           <span className="hero-line"><span>AI 很温柔，</span></span>
           <span className="hero-line"><span>但别忘了回到<em>真人身边</em></span></span>
         </h1>
         <p className="hero-lead">
-          问题不在 AI 本身，而在现实支持的缺口。向下滑动，用五分钟看懂它如何让你卸下防备、测一测自己的状态，也把向身边人开口这件事变得容易一点。
+          问题不在 AI 本身，而在现实支持的缺口。全站采用连续纪实影像与交互工具融合设计——在画面流动中看懂话术机制、完成一分钟自查，把倾诉整理好带回真人身边。
         </p>
         <div className="hero-actions">
-          <a href="/check" className="btn-primary btn-on-dark" onClick={e => onJump(e, 'check')}>
+          <a href="/check" className="btn-primary" onClick={e => onJump(e, 'check')}>
             开始 1 分钟匿名自查 →
           </a>
           <a href="/understand" className="link-text" onClick={e => onJump(e, 'understand')}>
-            先体验“AI 话术显微镜”
+            先挑战“AI 红旗识别”
           </a>
         </div>
 
@@ -53,6 +50,6 @@ export function HeroChapter({ onJump }) {
           </div>
         </div>
       </div>
-    </section>
+    </CinemaStage>
   );
 }
