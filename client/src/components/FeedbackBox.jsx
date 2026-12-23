@@ -29,13 +29,13 @@ export function FeedbackBox({ page }) {
   }
 
   return (
-    <section className="feedback-strip noprint" aria-label="页面反馈">
+    <div aria-label="页面反馈">
       {status === 'done' ? (
-        <p className="muted" style={{ margin: 0 }}>谢谢你的反馈，已匿名记录。如需要人聊聊，请直接看<a href="/help" className="link-text" style={{ marginLeft: 6 }}>求助入口</a>。</p>
+        <p className="muted" style={{ margin: 0 }}>谢谢你的反馈，已匿名记录。如需要人聊聊，请拨打全国统一心理援助热线 <strong className="accent">12356</strong>。</p>
       ) : (
         <form onSubmit={submit}>
-          <div className="feedback-row">
-            <span style={{ fontWeight: 600, color: 'var(--primary)' }}>这一页对你有帮助吗？</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+            <span style={{ fontWeight: 600, color: 'var(--primary)' }}>这个工具站对你有帮助吗？</span>
             <button
               type="button"
               className={`seg-btn ${choice === true ? 'is-on' : ''}`}
@@ -71,6 +71,6 @@ export function FeedbackBox({ page }) {
           )}
         </form>
       )}
-    </section>
+    </div>
   );
 }
