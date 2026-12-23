@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CHAPTERS } from './data/content.js';
 import { FilmGrain, ReadingBar } from './components/Motion.jsx';
+import { AmbientControl } from './components/AmbientControl.jsx';
 import { HeroChapter } from './sections/HeroChapter.jsx';
 import { MicroscopeChapter } from './sections/MicroscopeChapter.jsx';
 import { SelfCheckChapter } from './sections/SelfCheckChapter.jsx';
@@ -11,7 +12,6 @@ import { ClosingHelpChapter } from './sections/ClosingHelpChapter.jsx';
 
 const PATH_TO_ID = Object.fromEntries(CHAPTERS.map(c => [c.path, c.id]));
 const ID_TO_CHAPTER = Object.fromEntries(CHAPTERS.map(c => [c.id, c]));
-const DARK_CHAPTERS = new Set(['home', 'understand', 'help']);
 
 function initialChapterId() {
   const hashId = (window.location.hash || '').slice(1);
@@ -22,6 +22,7 @@ function initialChapterId() {
 
 export function App() {
   const [activeId, setActiveId] = useState(initialChapterId);
+  const [videosPaused, setVideosPaused] = useState(false);
 
   const jumpTo = useCallback((e, id) => {
     if (e) e.preventDefault();
@@ -35,7 +36,6 @@ export function App() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  // 初次直访 /check、/data 等 SEO 干净链接时自动定位到对应章节
   useEffect(() => {
     const startId = initialChapterId();
     const target = ID_TO_CHAPTER[startId];
@@ -50,7 +50,6 @@ export function App() {
     }
   }, []);
 
-  // 滚动联动：按视口基准线实时确定当前幕次与顶栏明暗
   useEffect(() => {
     let raf = 0;
     const syncActive = () => {
@@ -99,13 +98,12 @@ export function App() {
   }, []);
 
   const current = ID_TO_CHAPTER[activeId] || CHAPTERS[0];
-  const isLightNav = !DARK_CHAPTERS.has(activeId);
 
   return (
     <>
       <FilmGrain />
       <ReadingBar />
-      <header className={`site-nav ${isLightNav ? 'is-light' : ''}`}>
+      <header className="site-nav">
         <div className="nav-inner">
           <a href="/" className="nav-brand" onClick={e => jumpTo(e, 'home')}>
             <span>温柔的边界</span>
@@ -127,14 +125,20 @@ export function App() {
       </header>
 
       <main>
-        <HeroChapter onJump={jumpTo} />
-        <MicroscopeChapter onJump={jumpTo} />
-        <SelfCheckChapter onJump={jumpTo} />
-        <ToolkitChapter />
-        <AdultsChapter />
-        <DataChapter onJump={jumpTo} />
-        <ClosingHelpChapter onJump={jumpTo} />
+        <HeroChapter onJump={jumpTo} videosPaused={videosPaused} />
+        <MicroscopeChapter onJump={jumpTo} videosPaused={videosPaused} />
+        <SelfCheckChapter onJump={jumpTo} videosPaused={videosPaused} />
+        <ToolkitChapter videosPaused={videosPaused} />
+        <AdultsChapter videosPaused={videosPaused} />
+        <DataChapter onJump={jumpTo} videosPaused={videosPaused} />
+        <ClosingHelpChapter onJump={jumpTo} videosPaused={videosPaused} />
       </main>
+
+      <AmbientControl
+        videosPaused={videosPaused}
+        onToggleVideos={() => setVideosPaused(p => !p)}
+        onJumpHelp={jumpTo}
+      />
 
       <footer className="site-footer">
         <div className="footer-inner">
