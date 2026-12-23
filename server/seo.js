@@ -94,7 +94,7 @@ Sitemap: ${baseUrl}/sitemap.xml
 export function injectSeoHtml(html, { routePath, baseUrl, verify = {} }) {
   const meta = SEO_ROUTES[routePath] || SEO_ROUTES['/'];
   const canonical = `${baseUrl}${routePath === '/' ? '/' : routePath}`;
-  const image = `${baseUrl}/images/hero-night.jpg`;
+  const image = `${baseUrl}/images/chapter_01.jpg`;
 
   const verifyTags = [
     verify.baidu ? `<meta name="baidu-site-verification" content="${escapeAttr(verify.baidu)}" />` : '',
