@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CHAPTERS } from './data/content.js';
 import { FilmGrain, ReadingBar } from './components/Motion.jsx';
+import { ActiveCanvas } from './components/ActiveCanvas.jsx';
+import { AsciiLoader } from './components/AsciiLoader.jsx';
+import { PointerReticle } from './components/PointerReticle.jsx';
+import { TerminalGuide } from './components/TerminalGuide.jsx';
 import { AmbientControl } from './components/AmbientControl.jsx';
 import { HeroChapter } from './sections/HeroChapter.jsx';
 import { MicroscopeChapter } from './sections/MicroscopeChapter.jsx';
@@ -101,13 +105,17 @@ export function App() {
 
   return (
     <>
+      <AsciiLoader />
+      <ActiveCanvas paused={videosPaused} />
+      <PointerReticle />
       <FilmGrain />
       <ReadingBar />
+
       <header className="site-nav">
         <div className="nav-inner">
           <a href="/" className="nav-brand" onClick={e => jumpTo(e, 'home')}>
             <span>温柔的边界</span>
-            <span className="nav-timecode">{current.num} / 07</span>
+            <span className="nav-timecode">//{current.num} · 07</span>
           </a>
           <nav className="nav-links" aria-label="电影章节导航">
             {CHAPTERS.map(c => (
@@ -134,6 +142,7 @@ export function App() {
         <ClosingHelpChapter onJump={jumpTo} videosPaused={videosPaused} />
       </main>
 
+      <TerminalGuide onJump={jumpTo} />
       <AmbientControl
         videosPaused={videosPaused}
         onToggleVideos={() => setVideosPaused(p => !p)}
