@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 
-export function ActiveCanvas({ paused = false, orbitalRef }) {
+// 严格复刻参考视频两大核心暗场视觉特效（并统一调校为《温柔的边界》深夜冷青 × 暖琥珀主题色板）：
+// 1. 中央贯穿全屏的立体液态银晶雕塑旋转脊柱（随 3D 旋转舞台角度实时扭转反光）
+// 2. 四角高密度有机星云粒子云团（约 1100 颗微光点云随视差与旋转呼吸流动）
+export function ActiveCanvas({ orbitalRef, showSpine = true }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -28,33 +31,39 @@ export function ActiveCanvas({ paused = false, orbitalRef }) {
     };
     resize();
 
-    // 主题星云微粒集群（深海青蓝 + 冷屏青 + 暖人琥珀，零粉紫杂色）
-    const clusterCenters = [
-      { rx: 0.22, ry: 0.24, spread: 0.16, tone: 'cyan' },
-      { rx: 0.80, ry: 0.26, spread: 0.17, tone: 'indigo' },
-      { rx: 0.20, ry: 0.80, spread: 0.18, tone: 'indigo' },
-      { rx: 0.82, ry: 0.82, spread: 0.19, tone: 'amber' }
+    // 复刻参考视频四角高密度有机点云星云团（主题色：深海蓝、冷屏青、月光银、暖光琥珀）
+    const clouds = [
+      { cx: 0.34, cy: 0.14, rx: 0.15, ry: 0.14, palette: ['168,214,255', '118,224,238', '214,232,250'] },
+      { cx: 0.77, cy: 0.22, rx: 0.17, ry: 0.17, palette: ['92,158,236', '118,224,238', '168,196,245'] },
+      { cx: 0.25, cy: 0.84, rx: 0.19, ry: 0.18, palette: ['86,144,224', '118,224,238', '192,218,248'] },
+      { cx: 0.78, cy: 0.86, rx: 0.22, ry: 0.20, palette: ['226,146,104', '244,186,136', '196,118,86', '242,237,228'] },
+      { cx: 0.52, cy: 0.48, rx: 0.34, ry: 0.32, palette: ['118,224,238', '226,146,104', '200,218,240'] }
     ];
 
-    const count = isCoarse ? 80 : 190;
-    const particles = Array.from({ length: count }, (_, i) => {
-      const c = clusterCenters[i % clusterCenters.length];
-      const angle = Math.random() * Math.PI * 2;
-      const dist = Math.pow(Math.random(), 0.72) * c.spread;
+    const totalDots = isCoarse ? 360 : 1080;
+    const dots = Array.from({ length: totalDots }, (_, i) => {
+      // 前 88% 聚拢在 4 团有机珊瑚云中，12% 散布全局星尘
+      const cloudIdx = i < totalDots * 0.88 ? i % 4 : 4;
+      const cl = clouds[cloudIdx];
+      // 使用多层极坐标噪声模拟参考视频里的珊瑚絮状点云轮廓
+      const baseA = Math.random() * Math.PI * 2;
+      const lobe = 0.68 + 0.32 * Math.sin(baseA * 3 + cloudIdx * 1.7) * Math.cos(baseA * 2 - cloudIdx);
+      const rad = Math.pow(Math.random(), 0.62) * lobe;
+      const color = cl.palette[i % cl.palette.length];
       return {
-        bx: c.rx + Math.cos(angle) * dist,
-        by: c.ry + Math.sin(angle) * dist * 1.15,
+        nx: cl.cx + Math.cos(baseA) * cl.rx * rad,
+        ny: cl.cy + Math.sin(baseA) * cl.ry * rad,
         phase: Math.random() * Math.PI * 2,
-        speed: 0.35 + Math.random() * 0.75,
-        r: c.tone === 'amber' ? 1.0 + Math.random() * 2.0 : 0.8 + Math.random() * 1.7,
-        alpha: 0.14 + Math.random() * 0.42,
-        tone: c.tone
+        speed: 0.45 + Math.random() * 0.85,
+        size: cloudIdx === 4 ? 0.8 + Math.random() * 1.2 : 0.9 + Math.random() * 1.9,
+        alpha: cloudIdx === 4 ? 0.16 + Math.random() * 0.26 : 0.28 + Math.random() * 0.56,
+        depth: 0.4 + Math.random() * 1.1,
+        color,
+        warm: cloudIdx === 3
       };
     });
 
-    const pointer = { x: w * 0.5, y: h * 0.48, tx: w * 0.5, ty: h * 0.48 };
-    let lastScrollY = window.scrollY;
-    let scrollVel = 0;
+    const pointer = { x: w * 0.5, y: h * 0.5, tx: w * 0.5, ty: h * 0.5 };
     let t = 0;
     let raf = 0;
 
@@ -62,67 +71,69 @@ export function ActiveCanvas({ paused = false, orbitalRef }) {
       pointer.tx = e.clientX;
       pointer.ty = e.clientY;
     };
-    const onScroll = () => {
-      const dy = window.scrollY - lastScrollY;
-      lastScrollY = window.scrollY;
-      scrollVel = Math.max(-24, Math.min(24, scrollVel + dy * 0.12));
-    };
 
     window.addEventListener('resize', resize, { passive: true });
     if (!isCoarse) window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
 
-    // 中央 3D 旋转双螺旋光柱（呼应参考视频中轴雕塑感，重构为“冷屏 AI × 暖光真人”双轨光柱）
-    const drawCentralHelix = (cx, cy, heightSpan, spinAngle, heroWeight) => {
-      if (heroWeight <= 0.02) return;
-      ctx.save();
-      ctx.globalAlpha = heroWeight;
-      const rings = isCoarse ? 14 : 22;
-      const radiusX = Math.min(w * 0.11, 118);
+    // 复刻参考视频中央贯穿全屏的立体液态银晶扭转脊柱
+    const drawLiquidSpine = (cx, spinAngle) => {
+      const segments = isCoarse ? 18 : 28;
+      const baseW = Math.min(w * 0.088, 92);
 
-      // 纵向中轴微光柱
-      const axisGrad = ctx.createLinearGradient(cx, 0, cx, h);
-      axisGrad.addColorStop(0, 'rgba(118, 224, 238, 0.02)');
-      axisGrad.addColorStop(0.5, 'rgba(118, 224, 238, 0.11)');
-      axisGrad.addColorStop(1, 'rgba(226, 146, 104, 0.04)');
-      ctx.fillStyle = axisGrad;
-      ctx.fillRect(cx - radiusX * 0.34, 0, radiusX * 0.68, h);
+      // 脊柱中心微弱纵向光束
+      const beam = ctx.createLinearGradient(cx - baseW * 1.2, 0, cx + baseW * 1.2, 0);
+      beam.addColorStop(0, 'rgba(7, 10, 16, 0)');
+      beam.addColorStop(0.5, 'rgba(148, 206, 232, 0.09)');
+      beam.addColorStop(1, 'rgba(7, 10, 16, 0)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(cx - baseW * 1.2, 0, baseW * 2.4, h);
 
-      for (let i = 0; i < rings; i += 1) {
-        const u = i / (rings - 1);
-        const y = cy - heightSpan * 0.52 + u * heightSpan * 1.04;
-        const twist = spinAngle * 1.15 + u * Math.PI * 3.2;
-        const depth = Math.sin(twist);
-        const rw = radiusX * (0.58 + 0.42 * Math.abs(Math.cos(twist * 0.7)));
-        const rh = 14 + Math.abs(depth) * 14;
+      for (let i = 0; i < segments; i += 1) {
+        const u = i / (segments - 1);
+        const y = -24 + u * (h + 48);
+        const phase = spinAngle * 1.25 + u * Math.PI * 3.8;
+        const swayX = Math.sin(phase) * baseW * 0.28;
+        const width = baseW * (0.62 + 0.46 * Math.abs(Math.cos(phase * 0.85)));
+        const height = (h / segments) * 1.48;
+        const tilt = Math.cos(phase) * 0.34;
+        const x = cx + swayX;
 
-        // 立体折射光片（冷青与暖琥珀交织）
-        const x1 = cx + Math.cos(twist) * rw;
-        const x2 = cx - Math.cos(twist) * rw;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
 
-        const bridgeGrad = ctx.createLinearGradient(x1, y, x2, y);
-        bridgeGrad.addColorStop(0, 'rgba(118, 224, 238, 0.42)');
-        bridgeGrad.addColorStop(0.5, 'rgba(242, 237, 228, 0.24)');
-        bridgeGrad.addColorStop(1, 'rgba(226, 146, 104, 0.44)');
+        // 体积液态金属 / 折光水晶渐变（冷月银 + 冷屏青高光 + 暖琥珀反光边）
+        const grad = ctx.createLinearGradient(-width, -height * 0.5, width, height * 0.5);
+        grad.addColorStop(0, 'rgba(16, 26, 42, 0.92)');
+        grad.addColorStop(0.24, 'rgba(112, 152, 198, 0.62)');
+        grad.addColorStop(0.46, 'rgba(232, 244, 255, 0.88)');
+        grad.addColorStop(0.56, 'rgba(118, 224, 238, 0.56)');
+        grad.addColorStop(0.76, 'rgba(34, 46, 68, 0.88)');
+        grad.addColorStop(0.92, 'rgba(226, 146, 104, 0.58)');
+        grad.addColorStop(1, 'rgba(10, 15, 24, 0.85)');
 
         ctx.beginPath();
-        ctx.ellipse(cx, y, Math.max(18, rw), rh * 0.55, Math.sin(twist) * 0.22, 0, Math.PI * 2);
-        ctx.strokeStyle = bridgeGrad;
-        ctx.lineWidth = 1.3;
+        ctx.moveTo(-width, 0);
+        ctx.bezierCurveTo(-width * 0.85, -height * 0.72, width * 0.75, -height * 0.62, width, -height * 0.08);
+        ctx.bezierCurveTo(width * 0.88, height * 0.68, -width * 0.68, height * 0.62, -width, 0);
+        ctx.closePath();
+
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // 镜面锐利轮廓高光线
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(226, 242, 255, 0.46)' : 'rgba(226, 146, 104, 0.36)';
+        ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        // 螺旋节点高光
+        // 内部反射镜面光斑
         ctx.beginPath();
-        ctx.arc(x1, y, 2.6 + (depth > 0 ? 1.4 : 0), 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(118, 224, 238, ${0.38 + Math.max(0, depth) * 0.50})`;
+        ctx.ellipse(-width * 0.14, -height * 0.12, width * 0.36, height * 0.14, -0.25, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(246, 251, 255, 0.36)';
         ctx.fill();
 
-        ctx.beginPath();
-        ctx.arc(x2, y, 2.6 + (depth < 0 ? 1.4 : 0), 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(226, 146, 104, ${0.40 + Math.max(0, -depth) * 0.50})`;
-        ctx.fill();
+        ctx.restore();
       }
-      ctx.restore();
     };
 
     const renderFrame = () => {
@@ -130,53 +141,52 @@ export function ActiveCanvas({ paused = false, orbitalRef }) {
 
       pointer.x += (pointer.tx - pointer.x) * 0.06;
       pointer.y += (pointer.ty - pointer.y) * 0.06;
-      scrollVel *= 0.88;
 
       const orbitalAngle = orbitalRef?.current ?? 0;
-      const heroWeight = Math.max(0.18, 1 - window.scrollY / (h * 1.15));
+      const px = ((pointer.x / w) - 0.5) * 32;
+      const py = ((pointer.y / h) - 0.5) * 22;
 
-      // 主题双极环境光晕（左上冷屏青 × 右下暖人琥珀）
-      const coolGlow = ctx.createRadialGradient(w * 0.18, h * 0.16, 10, w * 0.18, h * 0.16, Math.max(w, h) * 0.48);
-      coolGlow.addColorStop(0, 'rgba(118, 224, 238, 0.11)');
-      coolGlow.addColorStop(0.5, 'rgba(30, 68, 104, 0.05)');
-      coolGlow.addColorStop(1, 'rgba(7, 10, 16, 0)');
-      ctx.fillStyle = coolGlow;
-      ctx.fillRect(0, 0, w, h);
+      const intensity = showSpine ? 1 : 0.28;
 
-      const warmGlow = ctx.createRadialGradient(w * 0.82, h * 0.84, 10, w * 0.82, h * 0.84, Math.max(w, h) * 0.50);
-      warmGlow.addColorStop(0, 'rgba(226, 146, 104, 0.13)');
-      warmGlow.addColorStop(0.5, 'rgba(116, 62, 42, 0.05)');
-      warmGlow.addColorStop(1, 'rgba(7, 10, 16, 0)');
-      ctx.fillStyle = warmGlow;
-      ctx.fillRect(0, 0, w, h);
+      // 环境雾光（呼应粒子星云团底光）
+      if (showSpine) {
+        const g1 = ctx.createRadialGradient(w * 0.78, h * 0.22, 10, w * 0.78, h * 0.22, Math.max(w, h) * 0.34);
+        g1.addColorStop(0, 'rgba(118, 224, 238, 0.14)');
+        g1.addColorStop(1, 'rgba(7, 10, 16, 0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, w, h);
 
-      // 中央 3D 双螺旋光柱（与 3D 旋转舞台实时联动）
-      const px = ((pointer.x / w) - 0.5) * 26;
-      const py = ((pointer.y / h) - 0.5) * 16;
-      drawCentralHelix(w * 0.5 + px, h * 0.5 + py, h * 0.96, t * 0.55 + orbitalAngle * 1.35, heroWeight);
-
-      // 星云微粒集群（随旋转与鼠标视差轻柔呼吸）
-      const spinShift = Math.sin(orbitalAngle * 0.9) * 26;
-      for (const p of particles) {
-        const driftX = Math.cos(t * p.speed + p.phase) * 14 + px * 0.75 + spinShift * (p.tone === 'amber' ? -0.8 : 0.8);
-        const driftY = Math.sin(t * p.speed * 0.85 + p.phase) * 12 + py * 0.55 - scrollVel * 0.22;
-        const x = p.bx * w + driftX;
-        const y = p.by * h + driftY;
-
-        ctx.beginPath();
-        ctx.arc(x, y, p.r, 0, Math.PI * 2);
-        if (p.tone === 'amber') {
-          ctx.fillStyle = `rgba(226, 146, 104, ${p.alpha * (0.45 + heroWeight * 0.55)})`;
-        } else if (p.tone === 'cyan') {
-          ctx.fillStyle = `rgba(118, 224, 238, ${p.alpha * (0.45 + heroWeight * 0.55)})`;
-        } else {
-          ctx.fillStyle = `rgba(114, 152, 208, ${p.alpha * 0.85})`;
-        }
-        ctx.fill();
+        const g2 = ctx.createRadialGradient(w * 0.80, h * 0.86, 10, w * 0.80, h * 0.86, Math.max(w, h) * 0.38);
+        g2.addColorStop(0, 'rgba(226, 146, 104, 0.18)');
+        g2.addColorStop(1, 'rgba(7, 10, 16, 0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, w, h);
       }
 
-      if (!paused && !reduced) {
-        t += 0.012;
+      // 1. 高密度有机珊瑚星云点云
+      const spinDrift = Math.sin(orbitalAngle * 1.1) * 28;
+      for (const d of dots) {
+        const x =
+          d.nx * w +
+          Math.cos(t * d.speed + d.phase) * 9 * d.depth +
+          px * 0.75 * d.depth +
+          spinDrift * (d.warm ? -0.65 : 0.65);
+        const y =
+          d.ny * h +
+          Math.sin(t * d.speed * 0.9 + d.phase) * 8 * d.depth +
+          py * 0.55 * d.depth;
+        const twinkle = 0.72 + 0.28 * Math.sin(t * 2.1 + d.phase);
+        ctx.fillStyle = `rgba(${d.color}, ${(d.alpha * twinkle * intensity).toFixed(3)})`;
+        ctx.fillRect(x, y, d.size, d.size);
+      }
+
+      // 2. 首页旋转舞台中轴液态银晶扭转脊柱
+      if (showSpine) {
+        drawLiquidSpine(w * 0.5 + px * 0.45, t * 0.52 + orbitalAngle * 1.45);
+      }
+
+      if (!reduced) {
+        t += 0.014;
         raf = requestAnimationFrame(renderFrame);
       }
     };
@@ -187,9 +197,8 @@ export function ActiveCanvas({ paused = false, orbitalRef }) {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       if (!isCoarse) window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('scroll', onScroll);
     };
-  }, [paused, orbitalRef]);
+  }, [orbitalRef, showSpine]);
 
   return <canvas ref={canvasRef} className="active-canvas" aria-hidden="true" />;
 }

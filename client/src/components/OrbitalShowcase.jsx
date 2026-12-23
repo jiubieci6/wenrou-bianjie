@@ -23,7 +23,6 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 900 : false));
   const [divingId, setDivingId] = useState(null);
 
-  // 当外部显式切换 selectedIndex 时，沿最短环形路径旋转并短暂驻留
   useEffect(() => {
     if (selectedIndex === lastReportedIdxRef.current) return;
     lastReportedIdxRef.current = selectedIndex;
@@ -38,7 +37,7 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // 主 3D 自动连续旋转 + 弹簧阻尼插值循环（始终轻柔自动旋转，悬停/拖拽时自动减速停靠方便点击）
+  // 严格按参考视频：默认持续自动平滑旋转，悬停卡片/拖拽时自动减速停靠，松手恢复旋转
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
@@ -55,9 +54,8 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // 自动旋转：非拖拽、非悬停、非刚手动点选驻留期时，匀速平滑旋转
-      if (!dragRef.current.active && !hoverPauseRef.current && now >= manualHoldUntilRef.current) {
-        targetFloatRef.current += dt * 0.22; // 约 4.5 秒顺滑转过一幕
+      if (!dragRef.current.active && !hoverPauseRef.current && !divingId && now >= manualHoldUntilRef.current) {
+        targetFloatRef.current += dt * 0.24;
       }
 
       const diff = targetFloatRef.current - currentFloatRef.current;
@@ -82,7 +80,7 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [orbitalRef, onSelectIndex, total]);
+  }, [orbitalRef, onSelectIndex, total, divingId]);
 
   const jumpIndex = useCallback(
     idx => {
@@ -104,7 +102,6 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
     [jumpIndex]
   );
 
-  // 键盘左右方向键旋转，Enter 直接进入当前居中章节
   useEffect(() => {
     const onKey = e => {
       const tag = document.activeElement?.tagName;
@@ -124,7 +121,7 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
     return () => window.removeEventListener('keydown', onKey);
   }, [step, onEnterChapter]);
 
-  // 滚轮（纵向或横向）直接驱动 3D 旋转舞台（舞台下方无滚动内容，体验与参考视频一致）
+  // 鼠标滚轮直接驱动 3D 旋转（与参考视频一致）
   const wheelLockRef = useRef(0);
   const handleWheel = e => {
     const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -136,7 +133,6 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
     step(raw > 0 ? 1 : -1);
   };
 
-  // 鼠标 / 触控拖拽旋转
   const handlePointerDown = e => {
     if (e.target.closest('button, a')) return;
     dragRef.current = {
@@ -152,13 +148,13 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
       const rect = stageRef.current.getBoundingClientRect();
       const nx = (e.clientX - rect.left) / rect.width - 0.5;
       const ny = (e.clientY - rect.top) / rect.height - 0.5;
-      tiltRef.current.tx = -ny * 7;
-      tiltRef.current.ty = nx * 9;
+      tiltRef.current.tx = -ny * 7.5;
+      tiltRef.current.ty = nx * 9.5;
     }
     if (!dragRef.current.active) return;
     const dx = e.clientX - dragRef.current.startX;
     if (Math.abs(dx) > 8) dragRef.current.moved = true;
-    const sensitivity = isMobile ? 200 : 300;
+    const sensitivity = isMobile ? 195 : 290;
     targetFloatRef.current = dragRef.current.startFloat - dx / sensitivity;
   };
 
@@ -180,13 +176,15 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
     if (dragRef.current.active) handlePointerUp();
   };
 
+  // 点击居中卡片：复刻视频 12.5s / 32.5s 画面放大冲入转场，随后直接以该动态图作为全屏背景进入该章节
   const triggerEnter = (e, chapter) => {
     if (e) e.stopPropagation();
+    if (divingId) return;
     setDivingId(chapter.id);
     setTimeout(() => {
       setDivingId(null);
       onEnterChapter(null, chapter.enterTarget);
-    }, 260);
+    }, 420);
   };
 
   const handleCardClick = (idx, chapter) => {
@@ -195,7 +193,7 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
       return;
     }
     const delta = Math.abs(wrapDelta(idx - currentFloatRef.current, total));
-    if (delta < 0.42) {
+    if (delta < 0.45) {
       triggerEnter(null, chapter);
     } else {
       jumpIndex(idx);
@@ -203,14 +201,14 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
   };
 
   const activeChapter = CHAPTERS[selectedIndex] || CHAPTERS[0];
-  const radiusX = isMobile ? 250 : 515;
-  const radiusZ = isMobile ? 210 : 375;
-  const rotStep = isMobile ? 34 : 42;
+  const radiusX = isMobile ? 255 : 530;
+  const radiusZ = isMobile ? 220 : 390;
+  const rotStep = isMobile ? 36 : 45;
 
   return (
     <div
       ref={stageRef}
-      className="orbital-stage"
+      className={`video-stage ${divingId ? 'is-diving-stage' : ''}`}
       onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -218,35 +216,42 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
       onPointerCancel={handlePointerUp}
       onPointerLeave={handlePointerLeave}
     >
-      {/* 3D 自动旋转章节卡片轨道 */}
+      {/* 居中 3D 透视旋转动态图片卡片舞台 */}
       <div className="orbital-viewport-wrap">
-        <div className="orbital-viewport" role="region" aria-roledescription="3D 自动旋转章节舞台" aria-label="七幕章节 3D 自动旋转导览">
+        <div
+          className="orbital-viewport"
+          role="region"
+          aria-roledescription="3D 自动旋转动态卡片舞台"
+          aria-label="温柔的边界七幕章节 3D 自动旋转舞台"
+        >
           {CHAPTERS.map((ch, idx) => {
             const delta = wrapDelta(idx - renderFloat, total);
             const absD = Math.abs(delta);
-            const isCenter = absD < 0.42;
+            const isCenter = absD < 0.45;
             const isDiving = divingId === ch.id;
+            const otherDiving = Boolean(divingId) && !isDiving;
 
-            const angleRad = delta * 0.72;
+            const angleRad = delta * 0.74;
             const tx = Math.sin(angleRad) * radiusX;
-            const tz = (Math.cos(angleRad) - 1) * radiusZ + (isCenter ? 54 : 0);
+            const tz = (Math.cos(angleRad) - 1) * radiusZ + (isCenter ? 76 : 0);
             const ry = -delta * rotStep + (isCenter ? tilt.y : 0);
             const rx = isCenter ? tilt.x : 0;
-            const sc = isDiving ? 1.12 : Math.max(0.66, 1 - absD * 0.14);
-            const opacity = absD > 1.55 ? 0 : Math.max(0, 1 - absD * 0.36);
-            const blurPx = absD < 0.24 ? 0 : Math.min(2.0, absD * 0.9);
-            const zIndex = 30 - Math.round(absD * 6);
+            const sc = isDiving ? 1.85 : Math.max(0.64, 1 - absD * 0.16);
+            const opacity = otherDiving ? 0 : absD > 1.55 ? 0 : Math.max(0, 1 - absD * 0.34);
+            const blurPx = isDiving ? 0 : absD < 0.24 ? 0 : Math.min(2.2, absD * 0.95);
+            const zIndex = isDiving ? 80 : 30 - Math.round(absD * 6);
+            const shouldPlayVideo = absD < 1.5;
 
             return (
               <article
                 key={ch.id}
-                className={`orbital-card ${isCenter ? 'is-center' : ''} ${isDiving ? 'is-diving' : ''}`}
+                className={`orbital-card ${isCenter ? 'is-center' : ''} ${isDiving ? 'is-portal-expanding' : ''}`}
                 style={{
                   transform: `translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(3)})`,
                   opacity: opacity.toFixed(3),
                   zIndex,
                   filter: blurPx > 0.1 ? `blur(${blurPx.toFixed(1)}px)` : 'none',
-                  pointerEvents: absD > 1.35 ? 'none' : 'auto'
+                  pointerEvents: absD > 1.35 || otherDiving ? 'none' : 'auto'
                 }}
                 onMouseEnter={() => {
                   hoverPauseRef.current = true;
@@ -257,40 +262,45 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
                 }}
                 onClick={() => handleCardClick(idx, ch)}
               >
+                {/* 适应本主题的动态实拍影像（无缝循环推镜动态图片 + 静态高清海报兜底） */}
                 <img
                   src={ch.image}
                   alt={`${ch.headline} — ${ch.tagline}`}
                   className="orbital-card-img"
                   draggable={false}
                 />
+                {shouldPlayVideo && (
+                  <video
+                    className="orbital-card-video"
+                    src={ch.video}
+                    poster={ch.image}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    preload="auto"
+                    aria-hidden="true"
+                  />
+                )}
+
                 <div className="orbital-card-veil" aria-hidden="true" />
                 <div
                   className="orbital-card-sheen"
                   aria-hidden="true"
                   style={{
-                    opacity: isCenter ? 0.52 : 0.16,
-                    transform: `translateX(${(-delta * 40 + tilt.y * 2).toFixed(1)}%)`
+                    opacity: isCenter ? 0.56 : 0.18,
+                    transform: `translateX(${(-delta * 42 + tilt.y * 2.2).toFixed(1)}%)`
                   }}
                 />
 
-                <div className="orbital-card-meta">
-                  <span className="orbital-card-num">{ch.num} / 07</span>
-                  <span className="orbital-card-stat">{ch.stat}</span>
-                </div>
-
                 <div className="orbital-card-body">
-                  <p className="orbital-card-code">{ch.code}</p>
+                  <p className="orbital-card-code">{ch.num} · {ch.code}</p>
                   <h2 className="orbital-card-title">{ch.headline}</h2>
                   <p className="orbital-card-sub">{ch.tagline}</p>
-
                   {isCenter && (
-                    <button
-                      type="button"
-                      className="orbital-enter-btn"
-                      onClick={e => triggerEnter(e, ch)}
-                    >
-                      {ch.enterLabel}
-                    </button>
+                    <span className="orbital-enter-cue" aria-hidden="true">
+                      {ch.enterLabel} ↗
+                    </span>
                   )}
                 </div>
               </article>
@@ -316,66 +326,61 @@ export function OrbitalShowcase({ selectedIndex, onSelectIndex, onEnterChapter, 
         </button>
       </div>
 
-      {/* 底部极简 HUD（左下瞬间直达目录 + 右下进度刻度，无多余浮动条） */}
-      <div className="orbital-hud">
-        <div
-          className="orbital-rail"
-          aria-label="按此刻状态进入章节"
-          onMouseEnter={() => { hoverPauseRef.current = true; }}
-          onMouseLeave={() => { hoverPauseRef.current = false; }}
-        >
-          <p className="orbital-rail-title">你此刻停在哪个瞬间？</p>
-          <div className="orbital-rail-list">
-            {CHAPTERS.map((ch, idx) => (
-              <button
-                key={ch.id}
-                type="button"
-                className={`orbital-rail-item ${idx === selectedIndex ? 'is-active' : ''}`}
-                onClick={() => {
-                  if (idx === selectedIndex) {
-                    triggerEnter(null, ch);
-                  } else {
-                    jumpIndex(idx);
-                  }
-                }}
-              >
-                <span className="orbital-rail-arrow" aria-hidden="true">-&gt;</span>
-                <span className="orbital-rail-num">{ch.num}</span>
-                <span>{ch.prompt}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="orbital-status-box">
-          <div className="orbital-dots" role="tablist" aria-label="章节旋转进度">
-            {CHAPTERS.map((ch, idx) => (
-              <button
-                key={ch.id}
-                type="button"
-                role="tab"
-                aria-selected={idx === selectedIndex}
-                aria-label={`旋转至第 ${ch.num} 幕：${ch.headline}`}
-                className={`orbital-dot ${idx === selectedIndex ? 'is-active' : ''}`}
-                onClick={() => jumpIndex(idx)}
-              />
-            ))}
-          </div>
-
-          <p className="orbital-hint">
-            自动旋转展映中 · 滚轮 / 拖拽切换 · 点击居中卡片进入 <strong>{activeChapter.num} {activeChapter.headline}</strong>
-          </p>
-
-          <div className="orbital-quick-actions">
+      {/* 严格复刻参考视频左下浮层：垂直章节目录 + 胶囊快捷按钮 */}
+      <aside
+        className="video-rail"
+        aria-label="按此刻状态进入章节"
+        onMouseEnter={() => { hoverPauseRef.current = true; }}
+        onMouseLeave={() => { hoverPauseRef.current = false; }}
+      >
+        <p className="video-rail-title">你此刻停在哪个瞬间？</p>
+        <div className="video-rail-list">
+          {CHAPTERS.map((ch, idx) => (
             <button
+              key={ch.id}
               type="button"
-              className="btn-primary"
-              onClick={e => triggerEnter(e, activeChapter)}
+              className={`video-rail-item ${idx === selectedIndex ? 'is-active' : ''}`}
+              onClick={() => {
+                if (idx === selectedIndex) {
+                  triggerEnter(null, ch);
+                } else {
+                  jumpIndex(idx);
+                }
+              }}
             >
-              进入「{activeChapter.headline}」 →
+              <span className="video-rail-arrow" aria-hidden="true">-&gt;</span>
+              <span className="video-rail-num">{ch.num}</span>
+              <span>{ch.headline}</span>
             </button>
-          </div>
+          ))}
         </div>
+        <button
+          type="button"
+          className="video-rail-pill"
+          onClick={e => triggerEnter(e, CHAPTERS[2])}
+        >
+          开始 1 分钟匿名自查
+        </button>
+      </aside>
+
+      {/* 右下极简进度指示 + 当前点击提示（零遮挡、零多余控台） */}
+      <div className="video-stage-meta">
+        <div className="orbital-dots" role="tablist" aria-label="章节旋转进度">
+          {CHAPTERS.map((ch, idx) => (
+            <button
+              key={ch.id}
+              type="button"
+              role="tab"
+              aria-selected={idx === selectedIndex}
+              aria-label={`旋转至第 ${ch.num} 幕：${ch.headline}`}
+              className={`orbital-dot ${idx === selectedIndex ? 'is-active' : ''}`}
+              onClick={() => jumpIndex(idx)}
+            />
+          ))}
+        </div>
+        <p className="video-meta-caption">
+          {activeChapter.num} / 07 · <strong>{activeChapter.headline}</strong> · 点击居中画面进入
+        </p>
       </div>
     </div>
   );
