@@ -23,7 +23,6 @@ export function AmbientControl({ videosPaused, onToggleVideos, onJumpHelp }) {
         const len = ctx.sampleRate * 3;
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
         const data = buf.getChannelData(0);
-        // 柔和棕噪（模拟窗外细雨，不刺耳）
         let last = 0;
         for (let i = 0; i < len; i += 1) {
           const white = Math.random() * 2 - 1;
@@ -63,27 +62,35 @@ export function AmbientControl({ videosPaused, onToggleVideos, onJumpHelp }) {
   }, []);
 
   return (
-    <div className="cinema-dock noprint" role="region" aria-label="放映与氛围控制">
+    <div className="at-pill-dock noprint" role="region" aria-label="放映与氛围控制">
       <button
         type="button"
         className={`dock-btn ${!videosPaused ? 'is-active' : ''}`}
         onClick={onToggleVideos}
       >
-        {videosPaused ? '▶ 恢复动态影像' : '❚❚ 暂停动态影像'}
+        {videosPaused ? '▶ 恢复影像' : '❚❚ 暂停影像'}
       </button>
+
+      <span className={`at-wave ${rainOn ? 'is-playing' : ''}`} aria-hidden="true">
+        <svg viewBox="0 0 36 14" width="36" height="14">
+          <path d="M1 7 Q 9 1, 18 7 T 35 7" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      </span>
+
       <button
         type="button"
         className={`dock-btn ${rainOn ? 'is-active' : ''}`}
         onClick={toggleRain}
       >
-        {rainOn ? '♪ 关闭雨夜白噪音' : '♪ 雨夜白噪音'}
+        {rainOn ? '<< 雨夜白噪音 ON >>' : '♪ 雨夜白噪音'}
       </button>
+
       <a
         href="/help"
         className="dock-btn dock-btn--accent"
         onClick={e => onJumpHelp(e, 'help')}
       >
-        12356 心理援助
+        12356
       </a>
     </div>
   );
