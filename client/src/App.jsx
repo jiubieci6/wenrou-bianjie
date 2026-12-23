@@ -139,8 +139,9 @@ export function App() {
       {!activeView ? (
         <header className="video-top-hud">
           <a href="/" className="video-brand" onClick={backToStage}>
-            <span>温柔的边界</span>
-            <span className="nav-timecode">//{current.num} · 07</span>
+            <span className="video-brand-name">温柔的边界</span>
+            <span className="video-brand-divider" aria-hidden="true" />
+            <span className="video-brand-sub">《温柔的陷阱》调研成果转化站</span>
           </a>
 
           <nav className="video-top-pill" aria-label="快速切换">
@@ -157,7 +158,7 @@ export function App() {
               className="video-pill-link"
               onClick={e => openChapter(e, 'help')}
             >
-              12356 求助
+              12356 心理热线
             </a>
           </nav>
         </header>
