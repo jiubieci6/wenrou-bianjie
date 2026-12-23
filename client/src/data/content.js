@@ -10,8 +10,9 @@ export const CHAPTERS = [
     prompt: '深夜和 AI 聊到停不下来',
     stat: '74.0% 已接触',
     image: '/images/chapter_01.jpg',
+    video: '/videos/motion_01.mp4',
     enterTarget: 'overview',
-    enterLabel: '进入调研总览 ↗',
+    enterLabel: '点击进入 · 调研总览',
     title: '温柔的边界 · 看懂 AI 陪伴，回到真人身边'
   },
   {
@@ -25,8 +26,9 @@ export const CHAPTERS = [
     prompt: '分不清 AI 的安慰是真是假',
     stat: '4 项隐蔽红旗',
     image: '/images/chapter_02.jpg',
+    video: '/videos/motion_02.mp4',
     enterTarget: 'understand',
-    enterLabel: '进入红旗实验室 ↗',
+    enterLabel: '点击进入 · 红旗实验室',
     title: 'AI 红旗识别挑战与话术显微镜｜温柔的边界'
   },
   {
@@ -40,8 +42,9 @@ export const CHAPTERS = [
     prompt: '心里发堵，说不清什么情绪',
     stat: '16 词坐标 · 8 题',
     image: '/images/chapter_03.jpg',
+    video: '/videos/motion_03.mp4',
     enterTarget: 'check',
-    enterLabel: '开始 1 分钟匿名自查 ↗',
+    enterLabel: '点击进入 · 情绪与自查',
     title: '情绪颗粒度坐标盘与使用自查｜温柔的边界'
   },
   {
@@ -55,8 +58,9 @@ export const CHAPTERS = [
     prompt: '想放下手机，又怕无事可做',
     stat: '6 项减屏摩擦',
     image: '/images/chapter_04.jpg',
+    video: '/videos/motion_04.mp4',
     enterTarget: 'practice',
-    enterLabel: '打开脱屏工具箱 ↗',
+    enterLabel: '点击进入 · 脱屏工具箱',
     title: '数字摩擦改造与深夜预处理｜温柔的边界'
   },
   {
@@ -70,8 +74,9 @@ export const CHAPTERS = [
     prompt: '家长 / 老师想找温和沟通方式',
     stat: '可打印双向契约',
     image: '/images/chapter_05.jpg',
+    video: '/videos/motion_05.mp4',
     enterTarget: 'adults',
-    enterLabel: '定制 AI 共处契约 ↗',
+    enterLabel: '点击进入 · 共处契约',
     title: '家庭共处契约与师长工作台｜温柔的边界'
   },
   {
@@ -85,8 +90,9 @@ export const CHAPTERS = [
     prompt: '查看 N=123 调研证据与趋势',
     stat: '45.5% 未获风险提示',
     image: '/images/chapter_06.jpg',
+    video: '/videos/motion_06.mp4',
     enterTarget: 'data',
-    enterLabel: '查看 N=123 数据实验 ↗',
+    enterLabel: '点击进入 · 调研数据',
     title: 'N=123 调研数据实验室｜温柔的边界'
   },
   {
@@ -100,8 +106,9 @@ export const CHAPTERS = [
     prompt: '现在就需要找真人聊一聊',
     stat: '24 小时 12356',
     image: '/images/chapter_07.jpg',
+    video: '/videos/motion_07.mp4',
     enterTarget: 'help',
-    enterLabel: '查看真人支持入口 ↗',
+    enterLabel: '点击进入 · 回到真人',
     title: '求助入口与 12356 热线｜温柔的边界'
   }
 ];
