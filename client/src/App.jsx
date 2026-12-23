@@ -41,7 +41,6 @@ function initialViewFromLocation() {
 }
 
 export function App() {
-  // activeView === null 表示正处于纯全屏 3D 自动旋转舞台；非 null 表示已点击进入某个章节
   const [activeView, setActiveView] = useState(initialViewFromLocation);
   const [orbitalIndex, setOrbitalIndex] = useState(() => {
     const v = initialViewFromLocation();
@@ -91,7 +90,6 @@ export function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  // 章节页按 ESC 直接返回 3D 旋转舞台
   useEffect(() => {
     if (!activeView) return undefined;
     const onKey = e => {
@@ -113,49 +111,87 @@ export function App() {
   return (
     <>
       <AsciiLoader />
-      <ActiveCanvas orbitalRef={orbitalRef} />
+
+      {/* 进入任意部分后：直接以该部分的专属动态实拍图片作为全屏沉浸背景 */}
+      {activeView && (
+        <div className="chapter-photo-backdrop" aria-hidden="true" key={`bg-${activeView}`}>
+          <img src={current.image} alt="" className="chapter-backdrop-img" />
+          <video
+            className="chapter-backdrop-video"
+            src={current.video}
+            poster={current.image}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+          />
+          <div className="chapter-backdrop-veil" />
+        </div>
+      )}
+
+      <ActiveCanvas orbitalRef={orbitalRef} showSpine={!activeView} />
       <PointerReticle />
       <FilmGrain />
       {activeView && <ReadingBar />}
 
-      <header className="site-nav">
-        <div className="nav-inner">
-          <div className="nav-left">
-            <a href="/" className="nav-brand" onClick={backToStage}>
-              <span>温柔的边界</span>
-              <span className="nav-timecode">//{current.num} · 07</span>
+      {/* 首页舞台复刻参考视频极简悬浮顶栏（左轻标 + 右悬浮双项胶囊），进入章节后展开返回与全章导航 */}
+      {!activeView ? (
+        <header className="video-top-hud">
+          <a href="/" className="video-brand" onClick={backToStage}>
+            <span>温柔的边界</span>
+            <span className="nav-timecode">//{current.num} · 07</span>
+          </a>
+
+          <nav className="video-top-pill" aria-label="快速切换">
+            <button
+              type="button"
+              className="video-pill-link is-active"
+              onClick={() => openChapter(null, VIEW_ORDER[orbitalIndex])}
+            >
+              进入「{current.headline}」
+            </button>
+            <span className="video-pill-line" aria-hidden="true" />
+            <a
+              href="/help"
+              className="video-pill-link"
+              onClick={e => openChapter(e, 'help')}
+            >
+              12356 求助
             </a>
-            {activeView && (
+          </nav>
+        </header>
+      ) : (
+        <header className="site-nav site-nav--glass">
+          <div className="nav-inner">
+            <div className="nav-left">
+              <a href="/" className="nav-brand" onClick={backToStage}>
+                <span>温柔的边界</span>
+                <span className="nav-timecode">//{current.num} · 07</span>
+              </a>
               <button type="button" className="nav-back-pill" onClick={backToStage}>
                 ← 返回旋转舞台
               </button>
-            )}
+            </div>
+            <nav className="nav-links" aria-label="章节导航">
+              {CHAPTERS.map((c, idx) => {
+                const targetView = VIEW_ORDER[idx];
+                const isActive = activeView === targetView;
+                return (
+                  <a
+                    key={c.id}
+                    href={c.path}
+                    className={`nav-link ${isActive ? 'is-active' : ''}`}
+                    onClick={e => openChapter(e, targetView)}
+                  >
+                    {c.label}
+                  </a>
+                );
+              })}
+            </nav>
           </div>
-          <nav className="nav-links" aria-label="章节导航">
-            {CHAPTERS.map((c, idx) => {
-              const targetView = VIEW_ORDER[idx];
-              const isActive = activeView ? activeView === targetView : idx === orbitalIndex;
-              return (
-                <a
-                  key={c.id}
-                  href={c.path}
-                  className={`nav-link ${isActive ? 'is-active' : ''}`}
-                  onClick={e => {
-                    e.preventDefault();
-                    if (!activeView && idx !== orbitalIndex) {
-                      setOrbitalIndex(idx);
-                    } else {
-                      openChapter(null, targetView);
-                    }
-                  }}
-                >
-                  {c.label}
-                </a>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+        </header>
+      )}
 
       {!activeView ? (
         <main className="stage-only-main">
@@ -204,7 +240,7 @@ export function App() {
             </nav>
           </main>
 
-          <footer className="site-footer">
+          <footer className="site-footer site-footer--glass">
             <div className="footer-inner">
               <span>浙江工商大学 · “新时代实践教育”调研报告 · 《温柔的陷阱》调研小组</span>
               <span>不收集个人身份信息 · 全国心理援助热线 12356</span>
