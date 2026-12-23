@@ -1,116 +1,140 @@
-import { useEffect, useState } from 'react';
-import { NAV_ITEMS } from './data/content.js';
-import { ReadingBar } from './components/Motion.jsx';
-import { HomePage } from './pages/HomePage.jsx';
-import { CheckPage } from './pages/CheckPage.jsx';
-import { UnderstandPage } from './pages/UnderstandPage.jsx';
-import { PracticePage } from './pages/PracticePage.jsx';
-import { AdultsPage } from './pages/AdultsPage.jsx';
-import { HelpPage } from './pages/HelpPage.jsx';
-import { DataPage } from './pages/DataPage.jsx';
+import { useCallback, useEffect, useState } from 'react';
+import { CHAPTERS } from './data/content.js';
+import { FilmGrain, ReadingBar } from './components/Motion.jsx';
+import { HeroChapter } from './sections/HeroChapter.jsx';
+import { MicroscopeChapter } from './sections/MicroscopeChapter.jsx';
+import { SelfCheckChapter } from './sections/SelfCheckChapter.jsx';
+import { ToolkitChapter } from './sections/ToolkitChapter.jsx';
+import { AdultsChapter } from './sections/AdultsChapter.jsx';
+import { DataChapter } from './sections/DataChapter.jsx';
+import { ClosingHelpChapter } from './sections/ClosingHelpChapter.jsx';
 
-const ROUTES = {
-  home: { component: HomePage, path: '/', title: '温柔的边界 · 看懂 AI 陪伴，回到真人身边' },
-  check: { component: CheckPage, path: '/check', title: 'AI 陪伴使用自查｜温柔的边界' },
-  understand: { component: UnderstandPage, path: '/understand', title: '看懂 AI｜温柔的边界' },
-  practice: { component: PracticePage, path: '/practice', title: '开口练习｜温柔的边界' },
-  adults: { component: AdultsPage, path: '/adults', title: '给老师和家长：四维观察清单｜温柔的边界' },
-  help: { component: HelpPage, path: '/help', title: '求助入口与 12356 热线｜温柔的边界' },
-  data: { component: DataPage, path: '/data', title: 'N=123 调研数据看板｜温柔的边界' }
-};
+const PATH_TO_ID = Object.fromEntries(CHAPTERS.map(c => [c.path, c.id]));
+const ID_TO_CHAPTER = Object.fromEntries(CHAPTERS.map(c => [c.id, c]));
+const DARK_CHAPTERS = new Set(['home', 'understand', 'help']);
 
-const PATH_TO_ID = Object.fromEntries(Object.entries(ROUTES).map(([id, cfg]) => [cfg.path, id]));
-
-function resolveRoute() {
+function initialChapterId() {
   const hashId = (window.location.hash || '').slice(1);
-  if (hashId && ROUTES[hashId]) return hashId;
+  if (hashId && ID_TO_CHAPTER[hashId]) return hashId;
   const clean = window.location.pathname.replace(/\/+$/, '') || '/';
   return PATH_TO_ID[clean] || 'home';
 }
 
-export function routeHref(id) {
-  return ROUTES[id]?.path || '/';
-}
-
 export function App() {
-  const [route, setRoute] = useState(resolveRoute);
-  const [scrolled, setScrolled] = useState(false);
+  const [activeId, setActiveId] = useState(initialChapterId);
 
+  const jumpTo = useCallback((e, id) => {
+    if (e) e.preventDefault();
+    const target = ID_TO_CHAPTER[id];
+    if (!target) return;
+    if (window.location.pathname !== target.path) {
+      window.history.pushState(null, '', target.path);
+    }
+    setActiveId(id);
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  // 初次直访 /check、/data 等 SEO 干净链接时自动定位到对应章节
   useEffect(() => {
-    const hashId = (window.location.hash || '').slice(1);
-    if (hashId && ROUTES[hashId]) {
-      window.history.replaceState(null, '', ROUTES[hashId].path);
+    const startId = initialChapterId();
+    const target = ID_TO_CHAPTER[startId];
+    if (window.location.hash && target) {
+      window.history.replaceState(null, '', target.path);
+    }
+    if (startId !== 'home') {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(startId);
+        if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      });
     }
   }, []);
 
+  // 滚动联动：按视口基准线实时确定当前幕次与顶栏明暗
   useEffect(() => {
-    document.title = ROUTES[route].title;
-  }, [route]);
-
-  useEffect(() => {
-    const sync = () => {
-      setRoute(resolveRoute());
-      window.scrollTo(0, 0);
-    };
-    const onClick = e => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      const a = e.target.closest('a[href]');
-      if (!a || a.target) return;
-      const url = new URL(a.href, window.location.origin);
-      if (url.origin !== window.location.origin) return;
-      const clean = url.pathname.replace(/\/+$/, '') || '/';
-      const nextId = PATH_TO_ID[clean];
-      if (!nextId) return;
-      e.preventDefault();
-      if (window.location.pathname !== clean) {
-        window.history.pushState(null, '', clean);
+    let raf = 0;
+    const syncActive = () => {
+      raf = 0;
+      if (window.scrollY < 140) {
+        setActiveId('home');
+        return;
       }
-      setRoute(nextId);
-      window.scrollTo(0, 0);
+      let currentId = 'home';
+      for (const c of CHAPTERS) {
+        const el = document.getElementById(c.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= 160) {
+          currentId = c.id;
+        }
+      }
+      setActiveId(currentId);
     };
-    window.addEventListener('popstate', sync);
-    window.addEventListener('hashchange', sync);
-    document.addEventListener('click', onClick);
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(syncActive);
+    };
+    syncActive();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('popstate', sync);
-      window.removeEventListener('hashchange', sync);
-      document.removeEventListener('click', onClick);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
     };
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [route]);
+    const cur = ID_TO_CHAPTER[activeId];
+    if (cur) document.title = cur.title;
+  }, [activeId]);
 
-  const Page = ROUTES[route].component;
-  const isHome = route === 'home';
+  useEffect(() => {
+    const onPop = () => {
+      const id = initialChapterId();
+      setActiveId(id);
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const current = ID_TO_CHAPTER[activeId] || CHAPTERS[0];
+  const isLightNav = !DARK_CHAPTERS.has(activeId);
 
   return (
     <>
+      <FilmGrain />
       <ReadingBar />
-      <header
-        className={`site-nav ${isHome ? 'site-nav--over-hero' : ''} ${scrolled ? 'site-nav--scrolled' : ''}`}
-      >
+      <header className={`site-nav ${isLightNav ? 'is-light' : ''}`}>
         <div className="nav-inner">
-          <a href="/" className="nav-brand">温柔的边界</a>
-          <nav className="nav-links" aria-label="主导航">
-            {NAV_ITEMS.map(item => (
+          <a href="/" className="nav-brand" onClick={e => jumpTo(e, 'home')}>
+            <span>温柔的边界</span>
+            <span className="nav-timecode">{current.num} / 07</span>
+          </a>
+          <nav className="nav-links" aria-label="电影章节导航">
+            {CHAPTERS.map(c => (
               <a
-                key={item.id}
-                href={routeHref(item.id)}
-                className={`nav-link ${route === item.id ? 'is-active' : ''}`}
+                key={c.id}
+                href={c.path}
+                className={`nav-link ${activeId === c.id ? 'is-active' : ''}`}
+                onClick={e => jumpTo(e, c.id)}
               >
-                {item.label}
+                {c.label}
               </a>
             ))}
           </nav>
         </div>
       </header>
 
-      <Page />
+      <main>
+        <HeroChapter onJump={jumpTo} />
+        <MicroscopeChapter onJump={jumpTo} />
+        <SelfCheckChapter onJump={jumpTo} />
+        <ToolkitChapter />
+        <AdultsChapter />
+        <DataChapter onJump={jumpTo} />
+        <ClosingHelpChapter onJump={jumpTo} />
+      </main>
 
       <footer className="site-footer">
         <div className="footer-inner">
