@@ -24,11 +24,11 @@ export function ClosingHelpChapter({ onJump, videosPaused }) {
               <span className="at-route-arrow" aria-hidden="true">→</span>
               <span className="accent">真人</span>
             </p>
-            <h2 className="hero-title" style={{ maxWidth: 760, marginBottom: 16 }}>
+            <h2 className="hero-title" style={{ maxWidth: 880, marginBottom: 16 }}>
               AI 可以是桥，但<em>不能是终点</em>。
             </h2>
-            <p className="hero-lead" style={{ marginBottom: 34 }}>
-              想找人说话不丢人，也不用等到“很严重”。先联系一个你能找到的真实的人。
+            <p className="hero-lead" style={{ maxWidth: 660, marginBottom: 34 }}>
+              想找人说话不丢人，也不用等到“很严重”。先联系身边一个真实的人。
             </p>
 
             <div className="stage-frame">

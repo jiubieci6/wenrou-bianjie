@@ -72,7 +72,7 @@ export function DataChapter({ onJump, videosPaused }) {
             <h2 className="chapter-title">N=123 匿名问卷完整图景</h2>
           </div>
           <p className="chapter-lead">
-            来自杭州中学生匿名问卷（由前期 67 份扩样至 123 份）。数据由后端 `/api/survey` 实时提供，严守“全体受访者 123 人”为分母的统一统计口径。
+            来自杭州中学生匿名问卷（由前期 67 份扩样至 123 份）。数据由后端实时接口提供，严守“全体受访者 123 人”为分母的统一统计口径。
           </p>
         </Reveal>
 
