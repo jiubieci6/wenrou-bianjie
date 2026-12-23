@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHAPTERS } from './data/content.js';
 import { FilmGrain, ReadingBar } from './components/Motion.jsx';
 import { ActiveCanvas } from './components/ActiveCanvas.jsx';
 import { AsciiLoader } from './components/AsciiLoader.jsx';
 import { PointerReticle } from './components/PointerReticle.jsx';
-import { TerminalGuide } from './components/TerminalGuide.jsx';
-import { AmbientControl } from './components/AmbientControl.jsx';
 import { HeroChapter } from './sections/HeroChapter.jsx';
+import { OverviewChapter } from './sections/OverviewChapter.jsx';
 import { MicroscopeChapter } from './sections/MicroscopeChapter.jsx';
 import { SelfCheckChapter } from './sections/SelfCheckChapter.jsx';
 import { ToolkitChapter } from './sections/ToolkitChapter.jsx';
@@ -14,147 +13,205 @@ import { AdultsChapter } from './sections/AdultsChapter.jsx';
 import { DataChapter } from './sections/DataChapter.jsx';
 import { ClosingHelpChapter } from './sections/ClosingHelpChapter.jsx';
 
-const PATH_TO_ID = Object.fromEntries(CHAPTERS.map(c => [c.path, c.id]));
-const ID_TO_CHAPTER = Object.fromEntries(CHAPTERS.map(c => [c.id, c]));
+const PATH_TO_VIEW = {
+  '/': null,
+  '/understand': 'understand',
+  '/check': 'check',
+  '/practice': 'practice',
+  '/adults': 'adults',
+  '/data': 'data',
+  '/help': 'help'
+};
 
-function initialChapterId() {
-  const hashId = (window.location.hash || '').slice(1);
-  if (hashId && ID_TO_CHAPTER[hashId]) return hashId;
+const VIEW_TO_CHAPTER = {
+  overview: CHAPTERS[0],
+  understand: CHAPTERS[1],
+  check: CHAPTERS[2],
+  practice: CHAPTERS[3],
+  adults: CHAPTERS[4],
+  data: CHAPTERS[5],
+  help: CHAPTERS[6]
+};
+
+const VIEW_ORDER = ['overview', 'understand', 'check', 'practice', 'adults', 'data', 'help'];
+
+function initialViewFromLocation() {
   const clean = window.location.pathname.replace(/\/+$/, '') || '/';
-  return PATH_TO_ID[clean] || 'home';
+  return PATH_TO_VIEW[clean] ?? null;
 }
 
 export function App() {
-  const [activeId, setActiveId] = useState(initialChapterId);
-  const [videosPaused, setVideosPaused] = useState(false);
+  // activeView === null 表示正处于纯全屏 3D 自动旋转舞台；非 null 表示已点击进入某个章节
+  const [activeView, setActiveView] = useState(initialViewFromLocation);
+  const [orbitalIndex, setOrbitalIndex] = useState(() => {
+    const v = initialViewFromLocation();
+    return v ? Math.max(0, VIEW_ORDER.indexOf(v)) : 0;
+  });
+  const orbitalRef = useRef(orbitalIndex);
 
-  const jumpTo = useCallback((e, id) => {
+  const openChapter = useCallback((e, targetId) => {
     if (e) e.preventDefault();
-    const target = ID_TO_CHAPTER[id];
-    if (!target) return;
-    if (window.location.pathname !== target.path) {
-      window.history.pushState(null, '', target.path);
+    const resolved = targetId === 'home' ? 'overview' : targetId;
+    const ch = VIEW_TO_CHAPTER[resolved];
+    if (!ch) return;
+    const idx = VIEW_ORDER.indexOf(resolved);
+    if (idx >= 0) setOrbitalIndex(idx);
+    setActiveView(resolved);
+    if (window.location.pathname !== ch.path) {
+      window.history.pushState({ view: resolved }, '', ch.path);
     }
-    setActiveId(id);
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const backToStage = useCallback(e => {
+    if (e) e.preventDefault();
+    setActiveView(null);
+    if (window.location.pathname !== '/') {
+      window.history.pushState({ view: null }, '', '/');
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   useEffect(() => {
-    const startId = initialChapterId();
-    const target = ID_TO_CHAPTER[startId];
-    if (window.location.hash && target) {
-      window.history.replaceState(null, '', target.path);
-    }
-    if (startId !== 'home') {
-      requestAnimationFrame(() => {
-        const el = document.getElementById(startId);
-        if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    let raf = 0;
-    const syncActive = () => {
-      raf = 0;
-      if (window.scrollY < 140) {
-        setActiveId('home');
-        return;
-      }
-      let currentId = 'home';
-      for (const c of CHAPTERS) {
-        const el = document.getElementById(c.id);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top <= 160) {
-          currentId = c.id;
-        }
-      }
-      setActiveId(currentId);
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(syncActive);
-    };
-    syncActive();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-
-  useEffect(() => {
-    const cur = ID_TO_CHAPTER[activeId];
+    const cur = activeView ? VIEW_TO_CHAPTER[activeView] : CHAPTERS[orbitalIndex] || CHAPTERS[0];
     if (cur) document.title = cur.title;
-  }, [activeId]);
+  }, [activeView, orbitalIndex]);
 
   useEffect(() => {
     const onPop = () => {
-      const id = initialChapterId();
-      setActiveId(id);
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const next = initialViewFromLocation();
+      setActiveView(next);
+      if (next) {
+        const idx = VIEW_ORDER.indexOf(next);
+        if (idx >= 0) setOrbitalIndex(idx);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const current = ID_TO_CHAPTER[activeId] || CHAPTERS[0];
+  // 章节页按 ESC 直接返回 3D 旋转舞台
+  useEffect(() => {
+    if (!activeView) return undefined;
+    const onKey = e => {
+      if (e.key === 'Escape') {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        backToStage();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeView, backToStage]);
+
+  const currentIdx = activeView ? VIEW_ORDER.indexOf(activeView) : orbitalIndex;
+  const current = CHAPTERS[Math.max(0, currentIdx)] || CHAPTERS[0];
+  const prevView = activeView ? VIEW_ORDER[(currentIdx - 1 + VIEW_ORDER.length) % VIEW_ORDER.length] : null;
+  const nextView = activeView ? VIEW_ORDER[(currentIdx + 1) % VIEW_ORDER.length] : null;
 
   return (
     <>
       <AsciiLoader />
-      <ActiveCanvas paused={videosPaused} />
+      <ActiveCanvas orbitalRef={orbitalRef} />
       <PointerReticle />
       <FilmGrain />
-      <ReadingBar />
+      {activeView && <ReadingBar />}
 
       <header className="site-nav">
         <div className="nav-inner">
-          <a href="/" className="nav-brand" onClick={e => jumpTo(e, 'home')}>
-            <span>温柔的边界</span>
-            <span className="nav-timecode">//{current.num} · 07</span>
-          </a>
-          <nav className="nav-links" aria-label="电影章节导航">
-            {CHAPTERS.map(c => (
-              <a
-                key={c.id}
-                href={c.path}
-                className={`nav-link ${activeId === c.id ? 'is-active' : ''}`}
-                onClick={e => jumpTo(e, c.id)}
-              >
-                {c.label}
-              </a>
-            ))}
+          <div className="nav-left">
+            <a href="/" className="nav-brand" onClick={backToStage}>
+              <span>温柔的边界</span>
+              <span className="nav-timecode">//{current.num} · 07</span>
+            </a>
+            {activeView && (
+              <button type="button" className="nav-back-pill" onClick={backToStage}>
+                ← 返回旋转舞台
+              </button>
+            )}
+          </div>
+          <nav className="nav-links" aria-label="章节导航">
+            {CHAPTERS.map((c, idx) => {
+              const targetView = VIEW_ORDER[idx];
+              const isActive = activeView ? activeView === targetView : idx === orbitalIndex;
+              return (
+                <a
+                  key={c.id}
+                  href={c.path}
+                  className={`nav-link ${isActive ? 'is-active' : ''}`}
+                  onClick={e => {
+                    e.preventDefault();
+                    if (!activeView && idx !== orbitalIndex) {
+                      setOrbitalIndex(idx);
+                    } else {
+                      openChapter(null, targetView);
+                    }
+                  }}
+                >
+                  {c.label}
+                </a>
+              );
+            })}
           </nav>
         </div>
       </header>
 
-      <main>
-        <HeroChapter onJump={jumpTo} videosPaused={videosPaused} />
-        <MicroscopeChapter onJump={jumpTo} videosPaused={videosPaused} />
-        <SelfCheckChapter onJump={jumpTo} videosPaused={videosPaused} />
-        <ToolkitChapter videosPaused={videosPaused} />
-        <AdultsChapter videosPaused={videosPaused} />
-        <DataChapter onJump={jumpTo} videosPaused={videosPaused} />
-        <ClosingHelpChapter onJump={jumpTo} videosPaused={videosPaused} />
-      </main>
+      {!activeView ? (
+        <main className="stage-only-main">
+          <HeroChapter
+            selectedIndex={orbitalIndex}
+            onSelectIndex={setOrbitalIndex}
+            onJump={openChapter}
+            orbitalRef={orbitalRef}
+          />
+        </main>
+      ) : (
+        <>
+          <main className="chapter-view-main" key={activeView}>
+            {activeView === 'overview' && <OverviewChapter onJump={openChapter} onBackToStage={backToStage} />}
+            {activeView === 'understand' && <MicroscopeChapter onJump={openChapter} />}
+            {activeView === 'check' && <SelfCheckChapter onJump={openChapter} />}
+            {activeView === 'practice' && <ToolkitChapter />}
+            {activeView === 'adults' && <AdultsChapter />}
+            {activeView === 'data' && <DataChapter onJump={openChapter} />}
+            {activeView === 'help' && <ClosingHelpChapter onJump={openChapter} />}
 
-      <TerminalGuide onJump={jumpTo} />
-      <AmbientControl
-        videosPaused={videosPaused}
-        onToggleVideos={() => setVideosPaused(p => !p)}
-        onJumpHelp={jumpTo}
-      />
+            <nav className="chapter-pager noprint" aria-label="章节切换">
+              <div className="container chapter-pager-inner">
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => openChapter(null, prevView)}
+                >
+                  ← 上一幕：{VIEW_TO_CHAPTER[prevView].headline}
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={backToStage}
+                >
+                  ↻ 返回 3D 旋转舞台
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => openChapter(null, nextView)}
+                >
+                  下一幕：{VIEW_TO_CHAPTER[nextView].headline} →
+                </button>
+              </div>
+            </nav>
+          </main>
 
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <span>浙江工商大学 · “新时代实践教育”调研报告 · 《温柔的陷阱》调研小组</span>
-          <span>不收集个人身份信息 · 全国心理援助热线 12356</span>
-        </div>
-      </footer>
+          <footer className="site-footer">
+            <div className="footer-inner">
+              <span>浙江工商大学 · “新时代实践教育”调研报告 · 《温柔的陷阱》调研小组</span>
+              <span>不收集个人身份信息 · 全国心理援助热线 12356</span>
+            </div>
+          </footer>
+        </>
+      )}
     </>
   );
 }
