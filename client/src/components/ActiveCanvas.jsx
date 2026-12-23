@@ -148,7 +148,7 @@ export function ActiveCanvas({ orbitalRef, showSpine = true }) {
 
         // 柔和的章节主色光晕（位于居中 3D 卡片背后，随章节旋转平滑变色）
         float centerAura = exp(-dot(p - m * 0.4, p - m * 0.4) * 2.2);
-        col += uColorA * centerAura * 0.44 * uShowSpine;
+        col += uColorA * centerAura * 0.36 * uShowSpine;
 
         // 流动的远景深海极光薄雾（域扭曲 FBM，毫无人工生硬边界）
         vec2 q = vec2(
@@ -184,9 +184,9 @@ export function ActiveCanvas({ orbitalRef, showSpine = true }) {
 
           vec3 platinum = vec3(0.86, 0.93, 1.00);
           vec3 ribbon =
-            mix(uColorA * 1.4, platinum, 0.58) * (core1 * 0.48 + glow1 * 0.16) +
-            mix(uColorB * 1.35, platinum, 0.45) * (core2 * 0.42 + glow2 * 0.14) +
-            platinum * (core1 + core2) * caustic * 0.28;
+            mix(uColorA * 1.4, platinum, 0.58) * (core1 * 0.34 + glow1 * 0.11) +
+            mix(uColorB * 1.35, platinum, 0.45) * (core2 * 0.30 + glow2 * 0.10) +
+            platinum * (core1 + core2) * caustic * 0.20;
 
           // 上下自然渐隐，视觉中心更聚焦
           float vFade = smoothstep(0.95, 0.18, abs(p.y * 0.92));
